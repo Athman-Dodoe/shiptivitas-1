@@ -21,25 +21,93 @@ export default class Board extends React.Component {
       complete: React.createRef(),
     }
   }
+  componentDidMount() {
+    this.drake = Dragula([
+      this.swimlanes.backlog.current,
+      this.swimlanes.inProgress.current,
+      this.swimlanes.complete.current,
+    ]);
+
+    this.drake.on('drop', (el, target, source, sibling) => {
+      this.drake.cancel(true);
+
+      const cardId = el.getAttribute('data-id');
+      const targetLane = this.getLaneByNode(target);
+      const sourceLane = this.getLaneByNode(source);
+
+      if (!targetLane || !sourceLane) {
+        return;
+      }
+
+      this.setState((prevState) => {
+        const sourceClients = prevState.clients[sourceLane.key];
+        const movedClient = sourceClients.find((client) => client.id === cardId);
+        if (!movedClient) {
+          return null;
+        }
+
+        const updatedClient = { ...movedClient, status: targetLane.status };
+
+        const nextClients = {
+          ...prevState.clients,
+          [sourceLane.key]: sourceClients.filter((client) => client.id !== cardId),
+        };
+
+        const targetClients = nextClients[targetLane.key].slice();
+        const siblingId = sibling ? sibling.getAttribute('data-id') : null;
+        const insertIndex = siblingId
+          ? targetClients.findIndex((client) => client.id === siblingId)
+          : -1;
+
+        if (insertIndex === -1) {
+          targetClients.push(updatedClient);
+        } else {
+          targetClients.splice(insertIndex, 0, updatedClient);
+        }
+
+        nextClients[targetLane.key] = targetClients;
+        return { clients: nextClients };
+      });
+    });
+  }
+
+  getLaneByNode(node) {
+    if (node === this.swimlanes.backlog.current) {
+      return { key: 'backlog', status: 'backlog' };
+    }
+    if (node === this.swimlanes.inProgress.current) {
+      return { key: 'inProgress', status: 'in-progress' };
+    }
+    if (node === this.swimlanes.complete.current) {
+      return { key: 'complete', status: 'complete' };
+    }
+    return null;
+  }
+
+  componentWillUnmount() {
+    if (this.drake) {
+      this.drake.destroy();
+    }
+  }
   getClients() {
     return [
-      ['1','Stark, White and Abbott','Cloned Optimal Architecture', 'in-progress'],
-      ['2','Wiza LLC','Exclusive Bandwidth-Monitored Implementation', 'complete'],
+      ['1', 'Stark, White and Abbott', 'Cloned Optimal Architecture', 'backlog'],
+      ['2', 'Wiza LLC', 'Exclusive Bandwidth-Monitored Implementation', 'backlog'],
       ['3','Nolan LLC','Vision-Oriented 4Thgeneration Graphicaluserinterface', 'backlog'],
-      ['4','Thompson PLC','Streamlined Regional Knowledgeuser', 'in-progress'],
-      ['5','Walker-Williamson','Team-Oriented 6Thgeneration Matrix', 'in-progress'],
+      ['4','Thompson PLC','Streamlined Regional Knowledgeuser', 'backlog'],
+      ['5','Walker-Williamson','Team-Oriented 6Thgeneration Matrix', 'backlog'],
       ['6','Boehm and Sons','Automated Systematic Paradigm', 'backlog'],
       ['7','Runolfsson, Hegmann and Block','Integrated Transitional Strategy', 'backlog'],
       ['8','Schumm-Labadie','Operative Heuristic Challenge', 'backlog'],
       ['9','Kohler Group','Re-Contextualized Multi-Tasking Attitude', 'backlog'],
       ['10','Romaguera Inc','Managed Foreground Toolset', 'backlog'],
-      ['11','Reilly-King','Future-Proofed Interactive Toolset', 'complete'],
+      ['11', 'Reilly-King', 'Future-Proofed Interactive Toolset', 'backlog'],
       ['12','Emard, Champlin and Runolfsdottir','Devolved Needs-Based Capability', 'backlog'],
-      ['13','Fritsch, Cronin and Wolff','Open-Source 3Rdgeneration Website', 'complete'],
+      ['13', 'Fritsch, Cronin and Wolff', 'Open-Source 3Rdgeneration Website', 'backlog'],
       ['14','Borer LLC','Profit-Focused Incremental Orchestration', 'backlog'],
-      ['15','Emmerich-Ankunding','User-Centric Stable Extranet', 'in-progress'],
-      ['16','Willms-Abbott','Progressive Bandwidth-Monitored Access', 'in-progress'],
-      ['17','Brekke PLC','Intuitive User-Facing Customerloyalty', 'complete'],
+      ['15', 'Emmerich-Ankunding', 'User-Centric Stable Extranet', 'backlog'],
+      ['16', 'Willms-Abbott', 'Progressive Bandwidth-Monitored Access', 'backlog'],
+      ['17', 'Brekke PLC', 'Intuitive User-Facing Customerloyalty', 'backlog'],
       ['18','Bins, Toy and Klocko','Integrated Assymetric Software', 'backlog'],
       ['19','Hodkiewicz-Hayes','Programmable Systematic Securedline', 'backlog'],
       ['20','Murphy, Lang and Ferry','Organized Explicit Access', 'backlog'],
